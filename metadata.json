@@ -1,0 +1,6 @@
+{
+  "name": "Leave it to Fate",
+  "description": "A tactile, multi-mode random decision maker designed to settle everyday dilemmas, pick winners, roll dice, flip coins, and organize teams in seconds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
