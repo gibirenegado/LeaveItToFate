@@ -83,7 +83,7 @@ fun ToolHubScreen(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Wheel, Hat, Cards, and Teams keep their own lists; Horse Race and Secret Pairer share one participant list.",
+                    text = "Wheel, Hat, Cards, and Teams keep their own lists.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

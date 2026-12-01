@@ -381,7 +381,7 @@ export function ToolHub({onSelectTool, toolCounts}: ToolHubProps) {
           Choose your decision arena.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-          Stop overthinking and let chance decide. Pick any of the 13 decision tools below — Horse Race and Secret Pairer share one persistent participant list.
+          Stop overthinking and let chance decide. Pick any of the 13 decision tools below.
         </p>
       </div>
 
