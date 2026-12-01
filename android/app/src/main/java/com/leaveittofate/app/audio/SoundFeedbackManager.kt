@@ -51,6 +51,18 @@ class SoundFeedbackManager(context: Context) {
         }
     }
 
+    fun playGallopTick() {
+        if (!muted && tickId != 0) {
+            soundPool.play(tickId, 0.55f, 0.55f, 1, 0, 0.78f)
+        }
+    }
+
+    fun playChime() {
+        if (!muted && winId != 0) {
+            soundPool.play(winId, 0.65f, 0.65f, 1, 0, 1.15f)
+        }
+    }
+
     fun release() {
         soundPool.release()
     }

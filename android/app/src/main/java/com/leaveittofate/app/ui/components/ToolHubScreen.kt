@@ -83,7 +83,7 @@ fun ToolHubScreen(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Each tool stores its own dedicated options list and quick upload presets.",
+                    text = "Wheel, Hat, Cards, and Teams keep their own lists; Horse Race and Secret Pairer share one participant list.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -94,7 +94,7 @@ fun ToolHubScreen(
             val listToolId = mode.toListToolId()
             val countLabel = if (listToolId != null) {
                 val count = toolOptions[listToolId]?.options?.size ?: 0
-                "$count items saved"
+                if (listToolId == ListToolId.SHARED) "$count shared items" else "$count items saved"
             } else {
                 "Instant arena"
             }
@@ -143,6 +143,13 @@ private fun ToolHubCard(
                     RandomizerMode.HAT -> MiniHatArt()
                     RandomizerMode.COIN -> MiniCoinArt()
                     RandomizerMode.DICE -> MiniDiceArt()
+                    RandomizerMode.RANGE -> MiniRangeArt()
+                    RandomizerMode.LOTTO -> MiniLottoArt()
+                    RandomizerMode.HORSE -> MiniHorseArt()
+                    RandomizerMode.BOTTLE -> MiniBottleArt()
+                    RandomizerMode.PAIRER -> MiniPairerArt()
+                    RandomizerMode.COLOR -> MiniColorArt()
+                    RandomizerMode.FINGERS -> MiniFingersArt()
                     RandomizerMode.CARDS -> MiniCardArt()
                     RandomizerMode.TEAMS -> MiniTeamArt()
                 }
@@ -359,6 +366,76 @@ private fun MiniDiceArt() {
 }
 
 @Composable
+private fun MiniRangeArt() {
+    val transition = rememberInfiniteTransition(label = "hubRange")
+    val pulse by transition.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+        label = "rangePulse"
+    )
+    Canvas(
+        modifier = Modifier
+            .size(72.dp)
+            .graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+            }
+    ) {
+        drawRoundRect(
+            color = Color(0xFF1E293B),
+            topLeft = Offset(size.width * 0.06f, size.height * 0.28f),
+            size = Size(size.width * 0.24f, size.height * 0.44f),
+            cornerRadius = CornerRadius(10f, 10f)
+        )
+        drawRoundRect(
+            color = Color(0xFF2563EB),
+            topLeft = Offset(size.width * 0.34f, size.height * 0.20f),
+            size = Size(size.width * 0.32f, size.height * 0.60f),
+            cornerRadius = CornerRadius(14f, 14f)
+        )
+        drawRoundRect(
+            color = Color(0xFF1E293B),
+            topLeft = Offset(size.width * 0.70f, size.height * 0.28f),
+            size = Size(size.width * 0.24f, size.height * 0.44f),
+            cornerRadius = CornerRadius(10f, 10f)
+        )
+    }
+}
+
+@Composable
+private fun MiniLottoArt() {
+    val transition = rememberInfiniteTransition(label = "hubLotto")
+    val bob by transition.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
+        label = "lottoBob"
+    )
+    val ballColors = listOf(
+        Color(0xFF2563EB),
+        Color(0xFF22D3EE),
+        Color(0xFF6366F1),
+        Color(0xFF10B981)
+    )
+    Canvas(modifier = Modifier.size(84.dp)) {
+        val r = size.height * 0.16f
+        val yBase = size.height * 0.50f
+        ballColors.forEachIndexed { idx, clr ->
+            val cx = size.width * (0.16f + idx * 0.225f)
+            val cy = yBase + if (idx % 2 == 0) bob else -bob
+            drawCircle(color = clr, radius = r, center = Offset(cx, cy))
+            drawCircle(
+                color = Color.White.copy(alpha = 0.5f),
+                radius = r,
+                center = Offset(cx, cy),
+                style = Stroke(width = 2f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun MiniCardArt() {
     val transition = rememberInfiniteTransition(label = "hubCard")
     val flip by transition.animateFloat(
@@ -424,5 +501,167 @@ private fun MiniTeamArt() {
             size = Size(barW, barH),
             cornerRadius = CornerRadius(8f, 8f)
         )
+    }
+}
+
+@Composable
+private fun MiniHorseArt() {
+    val transition = rememberInfiniteTransition(label = "hubHorse")
+    val stride by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "horseStride"
+    )
+    Canvas(modifier = Modifier.size(width = 88.dp, height = 56.dp)) {
+        drawRoundRect(
+            color = Color(0xFF0D3B26),
+            topLeft = Offset.Zero,
+            size = size,
+            cornerRadius = CornerRadius(12f, 12f)
+        )
+        val laneColors = listOf(Color(0xFF3B82F6), Color(0xFF22D3EE), Color(0xFFF59E0B))
+        laneColors.forEachIndexed { idx, clr ->
+            val y = size.height * (0.22f + idx * 0.28f)
+            val x = size.width * (0.15f + (if (idx == 0) stride else 1f - stride) * 0.45f)
+            drawRoundRect(
+                color = clr,
+                topLeft = Offset(x, y - 5f),
+                size = Size(20f, 10f),
+                cornerRadius = CornerRadius(5f, 5f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniBottleArt() {
+    val transition = rememberInfiniteTransition(label = "hubBottle")
+    val rot by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)),
+        label = "bottleSpin"
+    )
+    Canvas(modifier = Modifier.size(64.dp)) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(
+            color = Color(0xFF334155),
+            radius = size.minDimension * 0.46f,
+            center = c,
+            style = Stroke(width = 2.5f)
+        )
+        rotate(rot, c) {
+            drawRoundRect(
+                color = Color(0xFF22D3EE),
+                topLeft = Offset(c.x - 4f, c.y - 24f),
+                size = Size(8f, 6f),
+                cornerRadius = CornerRadius(2f, 2f)
+            )
+            drawRoundRect(
+                color = Color(0xFF0F766E),
+                topLeft = Offset(c.x - 9f, c.y - 18f),
+                size = Size(18f, 38f),
+                cornerRadius = CornerRadius(6f, 6f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniPairerArt() {
+    val transition = rememberInfiniteTransition(label = "hubPairer")
+    val bob by transition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+        label = "pairBob"
+    )
+    Canvas(modifier = Modifier.size(72.dp)) {
+        drawRoundRect(
+            color = Color(0xFF2563EB),
+            topLeft = Offset(size.width * 0.10f, size.height * 0.25f + bob),
+            size = Size(size.width * 0.34f, size.height * 0.50f),
+            cornerRadius = CornerRadius(10f, 10f)
+        )
+        drawRoundRect(
+            color = Color(0xFF06B6D4),
+            topLeft = Offset(size.width * 0.56f, size.height * 0.25f - bob),
+            size = Size(size.width * 0.34f, size.height * 0.50f),
+            cornerRadius = CornerRadius(10f, 10f)
+        )
+    }
+}
+
+@Composable
+private fun MiniColorArt() {
+    val transition = rememberInfiniteTransition(label = "hubColor")
+    val shift by transition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
+        label = "colorWave"
+    )
+    val hexColors = listOf(
+        Color(0xFF2563EB),
+        Color(0xFF06B6D4),
+        Color(0xFF7C3AED),
+        Color(0xFF10B981),
+        Color(0xFFF59E0B)
+    )
+    Canvas(modifier = Modifier.size(width = 86.dp, height = 56.dp)) {
+        val barW = size.width * 0.15f
+        hexColors.forEachIndexed { idx, clr ->
+            val x = size.width * (0.06f + idx * 0.18f)
+            val y = size.height * 0.16f + if (idx % 2 == 0) shift else -shift
+            drawRoundRect(
+                color = clr,
+                topLeft = Offset(x, y),
+                size = Size(barW, size.height * 0.68f),
+                cornerRadius = CornerRadius(6f, 6f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniFingersArt() {
+    val transition = rememberInfiniteTransition(label = "hubFingers")
+    val pulse by transition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "fingerPulse"
+    )
+    Canvas(modifier = Modifier.size(width = 86.dp, height = 56.dp)) {
+        drawRoundRect(
+            color = Color(0xFF060A14),
+            topLeft = Offset.Zero,
+            size = size,
+            cornerRadius = CornerRadius(12f, 12f)
+        )
+        val spots = listOf(
+            Triple(0.22f, 0.30f, Color(0xFF2563EB)),
+            Triple(0.75f, 0.28f, Color(0xFF06B6D4)),
+            Triple(0.35f, 0.72f, Color(0xFF7C3AED)),
+            Triple(0.76f, 0.72f, Color(0xFF10B981))
+        )
+        spots.forEachIndexed { idx, (xf, yf, clr) ->
+            val center = Offset(size.width * xf, size.height * yf)
+            if (idx == 1) {
+                drawCircle(
+                    color = Color(0xFFFACC15).copy(alpha = 0.45f),
+                    radius = 12f * pulse,
+                    center = center
+                )
+            }
+            drawCircle(color = clr, radius = 9f, center = center)
+            drawCircle(
+                color = if (idx == 1) Color(0xFFFACC15) else Color.White.copy(alpha = 0.75f),
+                radius = 9f,
+                center = center,
+                style = Stroke(width = 2f)
+            )
+        }
     }
 }

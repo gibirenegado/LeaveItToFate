@@ -76,6 +76,12 @@ describe('SoundEngine', () => {
     engine.playWin();
     assert.equal(mock.getOscCount(), 8);
 
+    engine.playGallop();
+    assert.equal(mock.getOscCount(), 10);
+
+    engine.playChime();
+    assert.equal(mock.getOscCount(), 12);
+
     const failingMock = createMockAudioContext({throwOnOscillator: true});
     const failingEngine = new SoundEngine(false, () => failingMock.ctx);
     assert.doesNotThrow(() => failingEngine.playWin());

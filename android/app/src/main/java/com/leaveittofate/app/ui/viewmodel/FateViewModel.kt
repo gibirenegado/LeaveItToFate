@@ -139,6 +139,12 @@ class FateViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateExclusions(nextExclusions: List<Pair<String, String>>) {
+        viewModelScope.launch {
+            repository.saveExclusions(nextExclusions)
+        }
+    }
+
     fun toggleMuted() {
         val next = !persistedState.value.muted
         soundManager.setMuted(next)

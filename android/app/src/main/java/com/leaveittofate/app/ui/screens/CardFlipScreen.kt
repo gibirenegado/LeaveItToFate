@@ -14,15 +14,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -46,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 
 private data class FlipCardState(
     val id: String,
@@ -79,6 +89,7 @@ fun CardFlipScreen(
     var pickedCardLabel by remember { mutableStateOf<String?>(null) }
     var skipNextReset by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val isCompact = LocalToolFullscreen.current
 
     LaunchedEffect(options) {
         if (skipNextReset) {
@@ -97,21 +108,30 @@ fun CardFlipScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "No cards to deal",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Add options to deal a face-down deck of mystery cards.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = onOpenOptions) {
-                Text("Manage Options")
+            if (isCompact) {
+                FilledIconButton(
+                    onClick = onOpenOptions,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.List, contentDescription = "Options")
+                }
+            } else {
+                Text(
+                    text = "No cards to deal",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Add options to deal a face-down deck of mystery cards.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(onClick = onOpenOptions) {
+                    Text("Manage Options")
+                }
             }
         }
         return
@@ -120,8 +140,13 @@ fun CardFlipScreen(
     val allRevealed = deck.all { it.revealed }
     val lockedBySinglePick = singlePickMode && pickedCardLabel != null
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = if (isCompact) Modifier else Modifier.fillMaxWidth()
+        ) {
             SegmentedButton(
                 selected = singlePickMode,
                 onClick = {
@@ -131,7 +156,7 @@ fun CardFlipScreen(
                 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
             ) {
-                Text("Click to Open One")
+                Text(if (isCompact) "1 Card" else "Click to Open One")
             }
             SegmentedButton(
                 selected = !singlePickMode,
@@ -141,49 +166,89 @@ fun CardFlipScreen(
                 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
             ) {
-                Text("Open Multiple")
+                Text(if (isCompact) "Multi" else "Open Multiple")
             }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedButton(
-                onClick = {
-                    onFlipSound()
-                    deck = deck.map { it.copy(revealed = true) }
-                },
-                enabled = !allRevealed
+        if (isCompact) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Reveal All")
-            }
-            Button(
-                onClick = {
-                    onFlipSound()
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    deck = buildDeck(options)
-                    pickedCardLabel = null
+                OutlinedIconButton(
+                    onClick = {
+                        onFlipSound()
+                        deck = deck.map { it.copy(revealed = true) }
+                    },
+                    enabled = !allRevealed,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Visibility, contentDescription = "Reveal all")
                 }
-            ) {
-                Text("Reshuffle")
+                FilledIconButton(
+                    onClick = {
+                        onFlipSound()
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        deck = buildDeck(options)
+                        pickedCardLabel = null
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Shuffle, contentDescription = "Reshuffle")
+                }
+                OutlinedIconButton(
+                    onClick = {
+                        deck = deck.map { it.copy(revealed = false, chosen = false) }
+                        pickedCardLabel = null
+                    },
+                    enabled = deck.any { it.revealed } || pickedCardLabel != null,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset")
+                }
             }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        onFlipSound()
+                        deck = deck.map { it.copy(revealed = true) }
+                    },
+                    enabled = !allRevealed
+                ) {
+                    Text("Reveal All")
+                }
+                Button(
+                    onClick = {
+                        onFlipSound()
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        deck = buildDeck(options)
+                        pickedCardLabel = null
+                    }
+                ) {
+                    Text("Reshuffle")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = when {
+                    lockedBySinglePick -> "Opened $pickedCardLabel · Tap Reshuffle to play again."
+                    singlePickMode -> "Tap any card — only the card you tap will open as your pick."
+                    else -> "Tap any face-down card to flip it open."
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = when {
-                lockedBySinglePick -> "Opened $pickedCardLabel · Tap Reshuffle to play again."
-                singlePickMode -> "Tap any card — only the card you tap will open as your pick."
-                else -> "Tap any face-down card to flip it open."
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
 
         Spacer(modifier = Modifier.height(10.dp))
 

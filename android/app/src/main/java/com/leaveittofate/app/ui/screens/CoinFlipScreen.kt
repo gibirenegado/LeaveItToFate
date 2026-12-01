@@ -11,14 +11,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +52,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -65,6 +73,7 @@ fun CoinFlipScreen(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current.density
+    val isCompact = LocalToolFullscreen.current
 
     fun flipCoin() {
         if (flipping) return
@@ -118,13 +127,15 @@ fun CoinFlipScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "2018 NGC Philippine 1-Piso · Heads vs Tails",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.secondary
-        )
+        if (!isCompact) {
+            Text(
+                text = "2018 NGC Philippine 1-Piso · Heads vs Tails",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
 
-        Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(22.dp))
+        }
 
         Box(
             modifier = Modifier
@@ -156,22 +167,58 @@ fun CoinFlipScreen(
 
         Spacer(modifier = Modifier.height(26.dp))
 
-        Button(
-            onClick = { flipCoin() },
-            enabled = !flipping,
-            modifier = Modifier.height(52.dp)
-        ) {
-            Text(text = if (flipping) "Flipping..." else "Flip 1-Piso Coin")
-        }
+        if (isCompact) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledIconButton(
+                    onClick = { flipCoin() },
+                    enabled = !flipping,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Flip")
+                }
+                OutlinedIconButton(
+                    onClick = {
+                        if (!flipping) {
+                            lastResult = null
+                            scope.launch { rotationY.animateTo(0f) }
+                        }
+                    },
+                    enabled = !flipping && (lastResult != null || rotationY.value != 0f),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset")
+                }
+            }
+            if (lastResult != null && !flipping) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = if (lastResult!!.startsWith("Heads")) "HEADS" else "TAILS",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        } else {
+            Button(
+                onClick = { flipCoin() },
+                enabled = !flipping,
+                modifier = Modifier.height(52.dp)
+            ) {
+                Text(text = if (flipping) "Flipping..." else "Flip 1-Piso Coin")
+            }
 
-        if (lastResult != null && !flipping) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Landed on $lastResult",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.secondary
-            )
+            if (lastResult != null && !flipping) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Landed on $lastResult",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
         }
     }
 }
@@ -236,25 +283,25 @@ private fun DrawScope.drawOnePisoHeads() {
     val r = size.minDimension * 0.48f
     val darkInk = 0xFF1E293B.toInt()
 
-    // Arched "REPUBLIKA" along left side
+    // Arched "REPUBLIKA NG PILIPINAS" along top
     drawContext.canvas.nativeCanvas.apply {
         val arcPath = android.graphics.Path().apply {
-            val arcRadius = r * 0.71f
+            val arcRadius = r * 0.69f
             addArc(
                 RectF(cx - arcRadius, cy - arcRadius, cx + arcRadius, cy + arcRadius),
-                148f,
-                92f
+                195f,
+                150f
             )
         }
         val paint = Paint().apply {
             isAntiAlias = true
             color = darkInk
-            textSize = r * 0.145f
+            textSize = r * 0.11f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
-            letterSpacing = 0.08f
+            letterSpacing = 0.05f
         }
-        drawTextOnPath("REPUBLIKA", arcPath, 0f, 0f, paint)
+        drawTextOnPath("REPUBLIKA NG PILIPINAS", arcPath, 0f, 0f, paint)
     }
 
     // José Rizal bust relief portrait (left-center)

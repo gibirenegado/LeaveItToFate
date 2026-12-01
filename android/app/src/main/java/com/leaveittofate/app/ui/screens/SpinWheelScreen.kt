@@ -9,16 +9,25 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +50,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.floor
@@ -58,6 +68,7 @@ fun SpinWheelScreen(
     val haptic = LocalHapticFeedback.current
     val pointerColor = MaterialTheme.colorScheme.onSurface
     val surfaceColor = MaterialTheme.colorScheme.surface
+    val isCompact = LocalToolFullscreen.current
 
     if (options.isEmpty()) {
         Column(
@@ -67,21 +78,30 @@ fun SpinWheelScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Your options list is empty",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Add at least one option or load a preset to spin the wheel.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = onOpenOptions) {
-                Text("Manage Options")
+            if (isCompact) {
+                FilledIconButton(
+                    onClick = onOpenOptions,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.List, contentDescription = "Options")
+                }
+            } else {
+                Text(
+                    text = "Your options list is empty",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Add at least one option or load a preset to spin the wheel.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(onClick = onOpenOptions) {
+                    Text("Manage Options")
+                }
             }
         }
         return
@@ -250,19 +270,45 @@ fun SpinWheelScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
-            onClick = { triggerSpin() },
-            enabled = !spinning,
-            modifier = Modifier.height(52.dp)
-        ) {
-            Text(text = if (spinning) "Spinning..." else "Spin the Wheel")
-        }
+        if (isCompact) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledIconButton(
+                    onClick = { triggerSpin() },
+                    enabled = !spinning,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Spin")
+                }
+                OutlinedIconButton(
+                    onClick = {
+                        if (!spinning) {
+                            scope.launch { rotation.animateTo(0f) }
+                        }
+                    },
+                    enabled = !spinning,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset")
+                }
+            }
+        } else {
+            Button(
+                onClick = { triggerSpin() },
+                enabled = !spinning,
+                modifier = Modifier.height(52.dp)
+            ) {
+                Text(text = if (spinning) "Spinning..." else "Spin the Wheel")
+            }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "${options.size} equal slices · 5 rotations",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "${options.size} equal slices · 5 rotations",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

@@ -1,9 +1,12 @@
 package com.leaveittofate.app.logic
 
+import com.leaveittofate.app.model.HarmonyMode
 import com.leaveittofate.app.model.ListToolId
+import com.leaveittofate.app.model.PairerResult
 import com.leaveittofate.app.model.RandomizerMode
 import com.leaveittofate.app.model.ValidationOutcome
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -71,6 +74,21 @@ class RandomizerEngineTest {
     }
 
     @Test
+    fun pcsoLottoCovers642Through658WithSortedUniqueNumbers() {
+        assertEquals(
+            listOf("6/42", "6/45", "6/49", "6/55", "6/58"),
+            RandomizerEngine.PCSO_LOTTO_GAMES.map { it.code }
+        )
+        RandomizerEngine.PCSO_LOTTO_GAMES.forEach { game ->
+            val pick = RandomizerEngine.generateLottoNumbers(game.maxNumber, game.pickCount)
+            assertEquals(6, pick.size)
+            assertEquals(6, pick.toSet().size)
+            assertTrue(pick.all { it in 1..game.maxNumber })
+            assertEquals(pick.sorted(), pick)
+        }
+    }
+
+    @Test
     fun validationBulkImportAndEliminationWorkAccurately() {
         assertTrue(RandomizerEngine.validateOptionInput("  ", emptyList()) is ValidationOutcome.Invalid)
         assertTrue(RandomizerEngine.validateOptionInput("x".repeat(81), emptyList()) is ValidationOutcome.Invalid)
@@ -103,5 +121,104 @@ class RandomizerEngineTest {
         val e2 = RandomizerEngine.createHistoryEntry(RandomizerMode.HAT, "B", "detail", 200L, "2")
         val list = RandomizerEngine.prependHistory(listOf(e1), e2, 1)
         assertEquals(listOf(e2), list)
+    }
+
+    @Test
+    fun horseRaceStepAndRankWork() {
+        val next = RandomizerEngine.stepHorseProgress(listOf(10f, 50f, 100f), 100f) { 0.5 }
+        assertTrue(next[0] > 10f)
+        assertTrue(next[1] > 50f)
+        assertEquals(100f, next[2], 0.001f)
+        assertEquals(listOf(1, 2, 0), RandomizerEngine.rankHorseIndices(listOf(10f, 80f, 80f)))
+    }
+
+    @Test
+    fun bottleAngleAndClosestSeatMatch() {
+        var angle = 0f
+        for (i in 0 until 6) {
+            val target = RandomizerEngine.calculateBottleTargetAngle(angle, i, 6, 7)
+            assertTrue(target >= angle + 7 * 360f)
+            assertEquals(i, RandomizerEngine.resolveBottleWinnerIndex(target, 6))
+            angle = target
+        }
+        assertEquals(0, RandomizerEngine.resolveBottleWinnerIndex(350f, 4))
+    }
+
+    @Test
+    fun secretPairerRespectsExclusionsAndDetectsImpossibleRules() {
+        assertTrue(RandomizerEngine.generateSecretPairs(listOf("Alex", "Sam")) is PairerResult.Error)
+
+        val people = listOf("Alex", "Jordan", "Sam", "Taylor", "Casey")
+        val exclusions = listOf("Alex" to "Jordan", "Sam" to "Taylor")
+        val result = RandomizerEngine.generateSecretPairs(people, exclusions)
+        assertTrue(result is PairerResult.Success)
+        val pairs = (result as PairerResult.Success).pairs
+        assertEquals(people.size, pairs.size)
+        assertEquals(people.size, pairs.map { it.recipient }.toSet().size)
+        pairs.forEach { assertNotEquals(it.giver, it.recipient) }
+        assertNotEquals("Jordan", pairs.first { it.giver == "Alex" }.recipient)
+
+        val impossible = RandomizerEngine.generateSecretPairs(
+            listOf("Alex", "Jordan", "Sam"),
+            listOf("Alex" to "Jordan", "Alex" to "Sam")
+        )
+        assertTrue(impossible is PairerResult.Error)
+    }
+
+    @Test
+    fun colorPaletteRespectsLocksHarmoniesAndContrast() {
+        assertEquals("#00FF10", RandomizerEngine.rgbToHex(0, 255, 16))
+        assertEquals(true, RandomizerEngine.shouldUseDarkText(255, 255, 255))
+        assertEquals(false, RandomizerEngine.shouldUseDarkText(10, 15, 30))
+
+        val locked = RandomizerEngine.createSwatchFromHsl(210, 80, 50)
+        HarmonyMode.entries.forEach { harmony ->
+            val palette = RandomizerEngine.generateColorPalette(5, harmony, listOf(null, locked))
+            assertEquals(5, palette.size)
+            assertEquals(locked, palette[1])
+        }
+        assertEquals(1, RandomizerEngine.generateColorPalette(1, HarmonyMode.PASTEL).size)
+    }
+
+    @Test
+    fun bottleAngleReadoutFormatsDegreesClockAndCompass() {
+        val north = RandomizerEngine.formatBottleAngle(0f)
+        assertEquals(0, north.degrees)
+        assertEquals(12, north.clockPosition)
+        assertEquals("N", north.compass)
+
+        val east = RandomizerEngine.formatBottleAngle(90f)
+        assertEquals(90, east.degrees)
+        assertEquals(3, east.clockPosition)
+        assertEquals("E", east.compass)
+
+        val nw = RandomizerEngine.formatBottleAngle(-45f)
+        assertEquals(315, nw.degrees)
+        assertEquals(11, nw.clockPosition)
+        assertEquals("NW", nw.compass)
+    }
+
+    @Test
+    fun fingerChooserSpotlightAndScatterStayBoundedAndNonRepeating() {
+        val twoSeq = RandomizerEngine.generateSpotlightSequence(2, 1, 8)
+        assertEquals(8, twoSeq.size)
+        assertEquals(1, twoSeq.last())
+        for (i in 1 until twoSeq.size) {
+            assertNotEquals(twoSeq[i], twoSeq[i - 1])
+        }
+
+        val multiSeq = RandomizerEngine.generateSpotlightSequence(5, 3, 20)
+        assertEquals(20, multiSeq.size)
+        assertEquals(3, multiSeq.last())
+        for (i in 1 until multiSeq.size) {
+            assertNotEquals(multiSeq[i], multiSeq[i - 1])
+        }
+
+        val spots = RandomizerEngine.generateScatteredSpots(6)
+        assertEquals(6, spots.size)
+        spots.forEach { coord ->
+            assertTrue(coord.xFraction in 0.14f..0.86f)
+            assertTrue(coord.yFraction in 0.16f..0.84f)
+        }
     }
 }

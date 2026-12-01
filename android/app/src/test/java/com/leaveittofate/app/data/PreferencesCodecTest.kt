@@ -57,4 +57,17 @@ class PreferencesCodecTest {
         assertEquals("3h ago", PreferencesCodec.formatHistoryTime(now - 3 * 3_600_000L, now))
         assertTrue(PreferencesCodec.formatHistoryTime(now - 48 * 3_600_000L, now).isNotEmpty())
     }
+
+    @Test
+    fun exclusionsRoundTripAndMalformedRecovery() {
+        val rules = listOf("Alex" to "Jordan", "Sam" to "Taylor")
+        val encoded = PreferencesCodec.encodeExclusions(rules)
+        assertEquals(rules, PreferencesCodec.decodeExclusions(encoded))
+        assertEquals(emptyList<Pair<String, String>>(), PreferencesCodec.decodeExclusions(null))
+        assertEquals(emptyList<Pair<String, String>>(), PreferencesCodec.decodeExclusions("{bad"))
+        assertEquals(
+            listOf("Alex" to "Sam"),
+            PreferencesCodec.decodeExclusions("""[["Alex","Sam"],["Same","same"],["OnlyOne"]]""")
+        )
+    }
 }

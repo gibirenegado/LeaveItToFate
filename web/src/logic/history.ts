@@ -1,10 +1,30 @@
-export type RandomizerMode = 'wheel' | 'hat' | 'coin' | 'dice' | 'cards' | 'teams';
+export type RandomizerMode =
+  | 'wheel'
+  | 'hat'
+  | 'coin'
+  | 'dice'
+  | 'range'
+  | 'lotto'
+  | 'horse'
+  | 'bottle'
+  | 'pairer'
+  | 'color'
+  | 'fingers'
+  | 'cards'
+  | 'teams';
 
 export const MODE_LABELS: Record<RandomizerMode, string> = {
   wheel: 'Spin the Wheel',
   hat: 'Hat Draw',
   coin: 'Coin Flip',
-  dice: 'Dice & Range',
+  dice: 'Dice Roller',
+  range: 'Number Range',
+  lotto: 'PCSO Lotto',
+  horse: 'Horse Race',
+  bottle: 'Spin the Bottle',
+  pairer: 'Secret Pairer',
+  color: 'Color Picker',
+  fingers: 'Finger Chooser',
   cards: 'Card Flip',
   teams: 'Team Shuffler',
 };

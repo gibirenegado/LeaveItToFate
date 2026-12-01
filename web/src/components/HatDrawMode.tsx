@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
-import {Sparkles} from 'lucide-react';
+import {ListChecks, Play, RotateCcw, Sparkles} from 'lucide-react';
 import {SLICE_PALETTE, pickRandomIndex} from '../logic/randomizer.ts';
+import {useToolFullscreen} from './FullscreenContext.tsx';
 
 interface HatDrawModeProps {
   options: readonly string[];
@@ -15,6 +16,7 @@ export function HatDrawMode({
   onTick,
   onOpenOptions,
 }: HatDrawModeProps) {
+  const isCompact = useToolFullscreen();
   const [phase, setPhase] = useState<'idle' | 'shaking' | 'emerging' | 'locked'>('idle');
   const [displayIndex, setDisplayIndex] = useState(0);
   const [lockedWinner, setLockedWinner] = useState<string | null>(null);
@@ -93,7 +95,29 @@ export function HatDrawMode({
     });
   };
 
+  const resetHat = () => {
+    clearScheduled();
+    setPhase('idle');
+    setLockedWinner(null);
+    setDisplayIndex(0);
+  };
+
   if (options.length === 0) {
+    if (isCompact) {
+      return (
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 p-6 dark:border-slate-700">
+          <button
+            type="button"
+            onClick={onOpenOptions}
+            aria-label="Open options"
+            title="Options"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white transition-colors hover:bg-blue-500"
+          >
+            <ListChecks className="h-5 w-5" />
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
         <p className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -123,14 +147,22 @@ export function HatDrawMode({
         {/* Drawn Name / Choice Ticket Rising Above the Hat */}
         <div className="relative z-10 flex min-h-[124px] w-full items-center justify-center">
           {phase === 'idle' ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 px-6 py-5 text-center dark:border-slate-700 dark:bg-[#0F172A]/80">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span className="font-mono-tabular">{options.length}</span> paper slips inside the hat
-              </p>
-              <p className="font-display mt-1 text-lg font-bold text-slate-800 dark:text-slate-100">
-                Tap below to draw a name
-              </p>
-            </div>
+            isCompact ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 px-6 py-4 text-center dark:border-slate-700 dark:bg-[#0F172A]/80">
+                <span className="font-mono-tabular text-sm font-bold text-slate-500 dark:text-slate-400">
+                  {options.length}
+                </span>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 px-6 py-5 text-center dark:border-slate-700 dark:bg-[#0F172A]/80">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="font-mono-tabular">{options.length}</span> paper slips inside the hat
+                </p>
+                <p className="font-display mt-1 text-lg font-bold text-slate-800 dark:text-slate-100">
+                  Tap below to draw a name
+                </p>
+              </div>
+            )
           ) : (
             <div
               key={`${phase}-${currentLabel}`}
@@ -189,15 +221,40 @@ export function HatDrawMode({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={startDraw}
-        disabled={isDrawing}
-        className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-blue-600 px-8 py-3 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-      >
-        <Sparkles className="h-5 w-5" />
-        {isDrawing ? 'Drawing from Hat...' : 'Draw from Hat'}
-      </button>
+      {isCompact ? (
+        <div className="mt-6 flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={startDraw}
+            disabled={isDrawing}
+            aria-label="Draw from hat"
+            title="Draw"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            <Play className={`h-4 w-4 ${isDrawing ? 'animate-pulse' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={resetHat}
+            disabled={isDrawing || phase === 'idle'}
+            aria-label="Reset hat draw"
+            title="Reset"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-700 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={startDraw}
+          disabled={isDrawing}
+          className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-blue-600 px-8 py-3 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        >
+          <Sparkles className="h-5 w-5" />
+          {isDrawing ? 'Drawing from Hat...' : 'Draw from Hat'}
+        </button>
+      )}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import {useEffect, useRef, useState} from 'react';
-import {RotateCw} from 'lucide-react';
+import {ListChecks, Play, RotateCcw, RotateCw} from 'lucide-react';
 import {
   SLICE_PALETTE,
   calculateWheelTargetAngle,
   pickRandomIndex,
 } from '../logic/randomizer.ts';
+import {useToolFullscreen} from './FullscreenContext.tsx';
 
 interface SpinWheelModeProps {
   options: readonly string[];
@@ -38,6 +39,7 @@ export function SpinWheelMode({
   onOpenOptions,
   spinRequestSignal = 0,
 }: SpinWheelModeProps) {
+  const isCompact = useToolFullscreen();
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [useTransition, setUseTransition] = useState(true);
@@ -114,7 +116,28 @@ export function SpinWheelMode({
     }
   });
 
+  const handleResetWheel = () => {
+    if (spinning) return;
+    setUseTransition(true);
+    setRotation(0);
+  };
+
   if (options.length === 0) {
+    if (isCompact) {
+      return (
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 p-6 dark:border-slate-700">
+          <button
+            type="button"
+            onClick={onOpenOptions}
+            aria-label="Open options"
+            title="Options"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white transition-colors hover:bg-blue-500"
+          >
+            <ListChecks className="h-5 w-5" />
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
         <p className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -233,23 +256,48 @@ export function SpinWheelMode({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={triggerSpin}
-          disabled={spinning}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-blue-600 px-8 py-3 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-        >
-          <RotateCw className={`h-5 w-5 ${spinning ? 'animate-spin' : ''}`} />
-          {spinning ? 'Spinning...' : 'Spin the Wheel'}
-        </button>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-mono-tabular">{options.length}</span>{' '}
-          {options.length === 1 ? 'slice' : 'equal slices'}
-          <span aria-hidden="true" className="mx-1.5">·</span>
-          <span>5 full rotations</span>
-        </p>
-      </div>
+      {isCompact ? (
+        <div className="mt-4 flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={triggerSpin}
+            disabled={spinning}
+            aria-label="Spin wheel"
+            title="Spin wheel"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            <Play className={`h-4 w-4 ${spinning ? 'animate-pulse' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={handleResetWheel}
+            disabled={spinning || rotation === 0}
+            aria-label="Reset wheel angle"
+            title="Reset"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-700 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={triggerSpin}
+            disabled={spinning}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-blue-600 px-8 py-3 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          >
+            <RotateCw className={`h-5 w-5 ${spinning ? 'animate-spin' : ''}`} />
+            {spinning ? 'Spinning...' : 'Spin the Wheel'}
+          </button>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-mono-tabular">{options.length}</span>{' '}
+            {options.length === 1 ? 'slice' : 'equal slices'}
+            <span aria-hidden="true" className="mx-1.5">·</span>
+            <span>5 full rotations</span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

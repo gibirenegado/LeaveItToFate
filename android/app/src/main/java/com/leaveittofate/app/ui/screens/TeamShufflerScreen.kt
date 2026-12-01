@@ -11,16 +11,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -43,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -61,6 +70,7 @@ fun TeamShufflerScreen(
     var teams by remember { mutableStateOf(RandomizerEngine.splitIntoTeams(options, 2)) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val isCompact = LocalToolFullscreen.current
 
     LaunchedEffect(options, teamCount) {
         orderedList = RandomizerEngine.fisherYatesShuffle(options)
@@ -75,21 +85,30 @@ fun TeamShufflerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Add participants or items to shuffle",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Add names or items to generate a random order or split into balanced teams.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = onOpenOptions) {
-                Text("Manage Options")
+            if (isCompact) {
+                FilledIconButton(
+                    onClick = onOpenOptions,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.List, contentDescription = "Options")
+                }
+            } else {
+                Text(
+                    text = "Add participants or items to shuffle",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Add names or items to generate a random order or split into balanced teams.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(onClick = onOpenOptions) {
+                    Text("Manage Options")
+                }
             }
         }
         return
@@ -130,15 +149,20 @@ fun TeamShufflerScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = if (isCompact) Modifier else Modifier.fillMaxWidth()
+        ) {
             SegmentedButton(
                 selected = isOrderMode,
                 enabled = !shuffling,
                 onClick = { isOrderMode = true },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
             ) {
-                Text("Random Order")
+                Text(if (isCompact) "Order" else "Random Order")
             }
             SegmentedButton(
                 selected = !isOrderMode,
@@ -146,20 +170,27 @@ fun TeamShufflerScreen(
                 onClick = { isOrderMode = false },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
             ) {
-                Text("Split into Teams")
+                Text(if (isCompact) "Teams" else "Split into Teams")
             }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (!isOrderMode) {
+        if (!isOrderMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = if (isCompact) Arrangement.Center else Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!isCompact) {
+                    Text(
+                        text = "Teams",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     (2..6).forEach { n ->
@@ -171,29 +202,58 @@ fun TeamShufflerScreen(
                         )
                     }
                 }
-            } else {
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        if (isCompact) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledIconButton(
+                    onClick = { runShuffle() },
+                    enabled = !shuffling,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Shuffle, contentDescription = "Shuffle")
+                }
+                OutlinedIconButton(
+                    onClick = {
+                        if (!shuffling) {
+                            orderedList = options
+                            teams = RandomizerEngine.splitIntoTeams(options, teamCount)
+                        }
+                    },
+                    enabled = !shuffling,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset")
+                }
+            }
+        } else {
+            Button(
+                onClick = { runShuffle() },
+                enabled = !shuffling,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
                 Text(
-                    text = if (shuffling) "Shuffling names..." else "${orderedList.size} items",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (shuffling) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    text = if (shuffling) "Shuffling Names..." else "Shuffle Now",
+                    maxLines = 1,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
-            Button(
-                onClick = { runShuffle() },
-                enabled = !shuffling
-            ) {
-                Text(if (shuffling) "Shuffling..." else "Shuffle")
+            if (shuffling) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (isOrderMode) "Shuffling names into order..." else "Shuffling names into $teamCount teams...",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
             }
-        }
-
-        if (shuffling && !isOrderMode) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Shuffling names into teams...",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))

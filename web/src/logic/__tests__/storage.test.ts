@@ -6,6 +6,7 @@ import {
   getDefaultState,
   getDefaultToolOptions,
   loadPersistedState,
+  resolveListToolId,
   savePersistedState,
   type StorageAdapter,
 } from '../storage.ts';
@@ -24,6 +25,19 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('storage persistence', () => {
+  it('maps modes to their backing list pool via resolveListToolId', () => {
+    assert.equal(resolveListToolId('horse'), 'shared');
+    assert.equal(resolveListToolId('pairer'), 'shared');
+    assert.equal(resolveListToolId('bottle'), null);
+    assert.equal(resolveListToolId('fingers'), null);
+    assert.equal(resolveListToolId('wheel'), 'wheel');
+    assert.equal(resolveListToolId('hat'), 'hat');
+    assert.equal(resolveListToolId('cards'), 'cards');
+    assert.equal(resolveListToolId('teams'), 'teams');
+    assert.equal(resolveListToolId('coin'), null);
+    assert.equal(resolveListToolId('color'), null);
+  });
+
   it('returns default state when storage is null or missing and reads window.localStorage when present', () => {
     assert.deepEqual(loadPersistedState(null), getDefaultState());
     assert.deepEqual(loadPersistedState(undefined), getDefaultState());
@@ -54,7 +68,9 @@ describe('storage persistence', () => {
       toolOptions: {
         ...defaults,
         wheel: {options: ['Alpha', 'Beta'], eliminationMode: true},
+        shared: {options: ['A', 'B', 'C'], eliminationMode: true},
       },
+      exclusions: [['A', 'B']] as [string, string][],
       muted: true,
       theme: 'light' as const,
       history: [
@@ -89,6 +105,13 @@ describe('storage persistence', () => {
           hat: 'bad-entry',
           cards: {options: 'not-array', eliminationMode: true},
         },
+        exclusions: [
+          [' Alex ', ' Sam '],
+          ['Same', 'same'],
+          ['OnlyOne'],
+          [123, 'Bob'],
+          'bad',
+        ],
         muted: 'invalid',
         theme: 'invalid',
         history: [
@@ -110,15 +133,20 @@ describe('storage persistence', () => {
       options: defaults.cards.options,
       eliminationMode: true,
     });
+    assert.deepEqual(recovered.exclusions, [['Alex', 'Sam']]);
     assert.equal(recovered.muted, false);
     assert.equal(recovered.theme, 'dark');
     assert.deepEqual(recovered.history, [
       {id: 'ok', mode: 'coin', result: 'Heads', timestamp: 100},
     ]);
 
-    memory.setItem(STORAGE_KEY, JSON.stringify({toolOptions: 'not-object', history: 'not-array'}));
+    memory.setItem(
+      STORAGE_KEY,
+      JSON.stringify({toolOptions: 'not-object', exclusions: 'not-array', history: 'not-array'}),
+    );
     const fallbackTools = loadPersistedState(memory);
     assert.deepEqual(fallbackTools.toolOptions, defaults);
+    assert.deepEqual(fallbackTools.exclusions, []);
     assert.deepEqual(fallbackTools.history, []);
 
     const throwingStorage: StorageAdapter = {

@@ -8,17 +8,26 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -59,6 +69,7 @@ fun HatDrawScreen(
     val ticketScale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val isCompact = LocalToolFullscreen.current
 
     if (options.isEmpty()) {
         Column(
@@ -68,21 +79,30 @@ fun HatDrawScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Add entries to draw from the hat",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Your saved options list feeds directly into Hat Draw.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = onOpenOptions) {
-                Text("Manage Options")
+            if (isCompact) {
+                FilledIconButton(
+                    onClick = onOpenOptions,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.List, contentDescription = "Options")
+                }
+            } else {
+                Text(
+                    text = "Add entries to draw from the hat",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Your saved options list feeds directly into Hat Draw.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(onClick = onOpenOptions) {
+                    Text("Manage Options")
+                }
             }
         }
         return
@@ -175,8 +195,8 @@ fun HatDrawScreen(
                 ) {
                     if (phase == "idle") {
                         Text(
-                            text = "${options.size} paper slips inside the hat",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = if (isCompact) "${options.size}" else "${options.size} paper slips inside the hat",
+                            style = if (isCompact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
@@ -268,12 +288,39 @@ fun HatDrawScreen(
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        Button(
-            onClick = { startDraw() },
-            enabled = !isDrawing,
-            modifier = Modifier.height(52.dp)
-        ) {
-            Text(text = if (isDrawing) "Drawing from Hat..." else "Draw from Hat")
+        if (isCompact) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledIconButton(
+                    onClick = { startDraw() },
+                    enabled = !isDrawing,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Draw")
+                }
+                OutlinedIconButton(
+                    onClick = {
+                        if (!isDrawing) {
+                            phase = "idle"
+                            lockedWinner = null
+                        }
+                    },
+                    enabled = !isDrawing && phase != "idle",
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset")
+                }
+            }
+        } else {
+            Button(
+                onClick = { startDraw() },
+                enabled = !isDrawing,
+                modifier = Modifier.height(52.dp)
+            ) {
+                Text(text = if (isDrawing) "Drawing from Hat..." else "Draw from Hat")
+            }
         }
     }
 }

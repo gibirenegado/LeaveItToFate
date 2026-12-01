@@ -10,6 +10,14 @@ import {
 describe('history helpers', () => {
   it('exposes mode labels and creates entries with optional detail', () => {
     assert.equal(MODE_LABELS.wheel, 'Spin the Wheel');
+    assert.equal(MODE_LABELS.dice, 'Dice Roller');
+    assert.equal(MODE_LABELS.range, 'Number Range');
+    assert.equal(MODE_LABELS.lotto, 'PCSO Lotto');
+    assert.equal(MODE_LABELS.horse, 'Horse Race');
+    assert.equal(MODE_LABELS.bottle, 'Spin the Bottle');
+    assert.equal(MODE_LABELS.pairer, 'Secret Pairer');
+    assert.equal(MODE_LABELS.color, 'Color Picker');
+    assert.equal(MODE_LABELS.fingers, 'Finger Chooser');
     const plain = createHistoryEntry('coin', ' Heads ', undefined, 1000, 'id-1');
     assert.deepEqual(plain, {
       id: 'id-1',

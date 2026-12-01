@@ -20,7 +20,7 @@ export function PhilippinePisoCoinSide({side, className = 'h-full w-full'}: Phil
             <stop offset="78%" stopColor="#E2E8F0" />
             <stop offset="100%" stopColor="#94A3B8" />
           </linearGradient>
-          <path id="republikaArc" d="M 48 148 A 76 76 0 0 1 86 48" />
+          <path id="republikaArc" d="M 38 140 A 84 84 0 1 1 202 140" />
         </defs>
 
         {/* Outer metallic bevel */}
@@ -34,18 +34,18 @@ export function PhilippinePisoCoinSide({side, className = 'h-full w-full'}: Phil
           opacity="0.28"
         />
 
-        {/* Curved REPUBLIKA text */}
+        {/* Curved REPUBLIKA NG PILIPINAS text */}
         <text
           fill="#F8FAFC"
           stroke="#1E1B18"
-          strokeWidth="2.5"
+          strokeWidth="2.3"
           paintOrder="stroke"
-          fontSize="16"
+          fontSize="12.5"
           fontWeight="800"
-          letterSpacing="1.6"
+          letterSpacing="1.0"
         >
-          <textPath href="#republikaArc" startOffset="6%">
-            REPUBLIKA
+          <textPath href="#republikaArc" startOffset="50%" textAnchor="middle">
+            REPUBLIKA NG PILIPINAS
           </textPath>
         </text>
 

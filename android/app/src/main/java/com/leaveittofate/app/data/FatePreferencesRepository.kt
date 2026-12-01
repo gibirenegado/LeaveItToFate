@@ -132,12 +132,46 @@ object PreferencesCodec {
         val formatter = SimpleDateFormat("MMM d", Locale.US)
         return formatter.format(Date(timestamp))
     }
+
+    fun encodeExclusions(exclusions: List<Pair<String, String>>): String {
+        val array = JSONArray()
+        exclusions.forEach { (a, b) ->
+            val pairArray = JSONArray().apply {
+                put(a)
+                put(b)
+            }
+            array.put(pairArray)
+        }
+        return array.toString()
+    }
+
+    fun decodeExclusions(raw: String?): List<Pair<String, String>> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val result = mutableListOf<Pair<String, String>>()
+            for (i in 0 until array.length()) {
+                val pair = array.optJSONArray(i) ?: continue
+                if (pair.length() == 2) {
+                    val a = pair.optString(0, "").trim()
+                    val b = pair.optString(1, "").trim()
+                    if (a.isNotEmpty() && b.isNotEmpty() && !a.equals(b, ignoreCase = true)) {
+                        result.add(a to b)
+                    }
+                }
+            }
+            result
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 }
 
 class FatePreferencesRepository(private val context: Context) {
 
     private object Keys {
         val TOOL_OPTIONS_JSON = stringPreferencesKey("tool_options_json_v2")
+        val EXCLUSIONS_JSON = stringPreferencesKey("exclusions_json_v1")
         val MUTED = booleanPreferencesKey("muted")
         val THEME = stringPreferencesKey("theme")
         val HISTORY_JSON = stringPreferencesKey("history_json")
@@ -154,6 +188,7 @@ class FatePreferencesRepository(private val context: Context) {
         .map { prefs ->
             PersistedAppState(
                 toolOptions = PreferencesCodec.decodeToolOptions(prefs[Keys.TOOL_OPTIONS_JSON]),
+                exclusions = PreferencesCodec.decodeExclusions(prefs[Keys.EXCLUSIONS_JSON]),
                 muted = prefs[Keys.MUTED] ?: false,
                 theme = if (prefs[Keys.THEME] == ThemePreference.LIGHT.name) {
                     ThemePreference.LIGHT
@@ -167,6 +202,12 @@ class FatePreferencesRepository(private val context: Context) {
     suspend fun saveToolOptions(toolOptions: Map<ListToolId, ToolListConfig>) {
         context.fateDataStore.edit { prefs ->
             prefs[Keys.TOOL_OPTIONS_JSON] = PreferencesCodec.encodeToolOptions(toolOptions)
+        }
+    }
+
+    suspend fun saveExclusions(exclusions: List<Pair<String, String>>) {
+        context.fateDataStore.edit { prefs ->
+            prefs[Keys.EXCLUSIONS_JSON] = PreferencesCodec.encodeExclusions(exclusions)
         }
     }
 

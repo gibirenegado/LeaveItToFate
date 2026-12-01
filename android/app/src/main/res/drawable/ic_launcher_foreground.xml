@@ -4,13 +4,45 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    
+    <!-- Outer Wheel Shadow / Border -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M54,10 A44,44 0 1,1 54,98 A44,44 0 1,1 54,10" />
+
+    <!-- 8 Wheel Slices -->
+    <!-- 1: Blue (0° - 45°) -->
+    <path android:fillColor="#3B82F6" android:pathData="M54,54 L96,54 A42,42 0 0,1 83.7,83.7 Z" />
+    <!-- 2: Emerald (45° - 90°) -->
+    <path android:fillColor="#10B981" android:pathData="M54,54 L83.7,83.7 A42,42 0 0,1 54,96 Z" />
+    <!-- 3: Amber (90° - 135°) -->
+    <path android:fillColor="#F59E0B" android:pathData="M54,54 L54,96 A42,42 0 0,1 24.3,83.7 Z" />
+    <!-- 4: Red (135° - 180°) -->
+    <path android:fillColor="#EF4444" android:pathData="M54,54 L24.3,83.7 A42,42 0 0,1 12,54 Z" />
+    <!-- 5: Purple (180° - 225°) -->
+    <path android:fillColor="#8B5CF6" android:pathData="M54,54 L12,54 A42,42 0 0,1 24.3,24.3 Z" />
+    <!-- 6: Pink (225° - 270°) -->
+    <path android:fillColor="#EC4899" android:pathData="M54,54 L24.3,24.3 A42,42 0 0,1 54,12 Z" />
+    <!-- 7: Cyan (270° - 315°) -->
+    <path android:fillColor="#06B6D4" android:pathData="M54,54 L54,12 A42,42 0 0,1 83.7,24.3 Z" />
+    <!-- 8: Lime (315° - 360°) -->
+    <path android:fillColor="#84CC16" android:pathData="M54,54 L83.7,24.3 A42,42 0 0,1 96,54 Z" />
+
+    <!-- Wheel Rim Stroke -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M54,12 A42,42 0 1,1 54,96 A42,42 0 1,1 54,12" />
+
+    <!-- Center Hub -->
+    <path
+        android:fillColor="#0F172A"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:pathData="M54,42 A12,12 0 1,1 54,66 A12,12 0 1,1 54,42" />
+
+    <!-- Top Pointer Triangle -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,24A30,30 0 1,1 24,54A30,30 0 0,1 54,24ZM54,34A20,20 0 1,0 74,54A20,20 0 0,0 54,34Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,18L60,30L48,30Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,47A7,7 0 1,1 47,54A7,7 0 0,1 54,47Z" />
+        android:pathData="M54,8 L45,0 L63,0 Z" />
 </vector>

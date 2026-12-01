@@ -1,11 +1,12 @@
 import {ArrowRight} from 'lucide-react';
 import type {RandomizerMode} from '../logic/history.ts';
 import {SLICE_PALETTE} from '../logic/randomizer.ts';
+import {resolveListToolId, type ListToolId} from '../logic/storage.ts';
 import {PhilippinePisoCoinSide} from './PhilippinePisoCoin.tsx';
 
 interface ToolHubProps {
   onSelectTool: (mode: RandomizerMode) => void;
-  toolCounts: Record<'wheel' | 'hat' | 'cards' | 'teams', number>;
+  toolCounts: Record<ListToolId, number>;
 }
 
 interface ToolBoxSpec {
@@ -36,9 +37,51 @@ const TOOL_BOXES: readonly ToolBoxSpec[] = [
   },
   {
     id: 'dice',
-    title: 'Dice & Range',
-    subtitle: 'Roll 1–4 animated pip dice or cycle rapid random numbers between Min & Max.',
-    badgeText: 'Roll & RNG',
+    title: 'Dice Roller',
+    subtitle: 'Roll 1–4 animated 6-sided pip dice with wobble motion and sum total.',
+    badgeText: '1–4 Pip Dice',
+  },
+  {
+    id: 'range',
+    title: 'Number Range',
+    subtitle: 'Pick any integer between custom Min & Max bounds with rapid number cycling.',
+    badgeText: 'Min–Max RNG',
+  },
+  {
+    id: 'lotto',
+    title: 'PCSO Lotto',
+    subtitle: 'Generate 6 lucky sorted numbers for PCSO 6/42, 6/45, 6/49, 6/55 & 6/58.',
+    badgeText: '6/42 – 6/58',
+  },
+  {
+    id: 'horse',
+    title: 'Horse Race',
+    subtitle: 'Top-down 2–12 lane turf derby with sprints, stumbles, and photo-finish winner.',
+    badgeText: 'Shared Pool',
+  },
+  {
+    id: 'bottle',
+    title: 'Spin the Bottle',
+    subtitle: 'Classic 360° tabletop spin with swipe flick physics, bottle or compass arrow pointer.',
+    badgeText: 'Tabletop Spin',
+  },
+  {
+    id: 'pairer',
+    title: 'Secret Pairer',
+    subtitle: 'Secret Santa derangement shuffle with exclusion rules and privacy reveal grid.',
+    badgeText: 'Shared Pool',
+  },
+  {
+    id: 'color',
+    title: 'Color Picker',
+    subtitle: 'Generate harmonious 1 or 5-color palettes with locks and instant HEX/RGB/HSL copy.',
+    badgeText: 'Hex Swatches',
+  },
+  {
+    id: 'fingers',
+    title: 'Finger Chooser',
+    subtitle: 'Set player count, place spots anywhere on screen, and let the spotlight pick a winner.',
+    badgeText: '2–10 Players',
   },
   {
     id: 'cards',
@@ -131,9 +174,53 @@ function MiniDiceArt() {
           <circle cx="72" cy="72" r="9" className="fill-slate-900 dark:fill-cyan-300" />
         </svg>
       </div>
-      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 font-mono-tabular text-lg font-extrabold text-blue-600 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-cyan-300">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-slate-300 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <svg viewBox="0 0 100 100" className="h-11 w-11">
+          <circle cx="28" cy="28" r="9" className="fill-blue-600 dark:fill-blue-400" />
+          <circle cx="72" cy="28" r="9" className="fill-blue-600 dark:fill-blue-400" />
+          <circle cx="28" cy="72" r="9" className="fill-blue-600 dark:fill-blue-400" />
+          <circle cx="72" cy="72" r="9" className="fill-blue-600 dark:fill-blue-400" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function MiniRangeArt() {
+  return (
+    <div className="flex h-24 items-center justify-center gap-2">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white font-mono-tabular text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+        01
+      </div>
+      <div className="animate-hub-hat flex h-14 w-16 items-center justify-center rounded-2xl border border-cyan-400/60 bg-blue-600 font-mono-tabular text-xl font-extrabold text-white shadow-md shadow-blue-600/20">
         42
       </div>
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white font-mono-tabular text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+        99
+      </div>
+    </div>
+  );
+}
+
+function MiniLottoArt() {
+  const balls = [
+    {num: '07', cls: 'bg-blue-600 text-white'},
+    {num: '19', cls: 'bg-cyan-400 text-slate-950'},
+    {num: '42', cls: 'bg-indigo-600 text-white'},
+    {num: '58', cls: 'bg-emerald-400 text-slate-950'},
+  ];
+  return (
+    <div className="flex h-24 items-center justify-center gap-1.5">
+      {balls.map((ball, idx) => (
+        <div
+          key={ball.num}
+          className={`flex h-10 w-10 items-center justify-center rounded-full font-mono-tabular text-xs font-extrabold shadow-md ${ball.cls} ${
+            idx % 2 === 0 ? 'animate-hub-hat' : ''
+          }`}
+        >
+          {ball.num}
+        </div>
+      ))}
     </div>
   );
 }
@@ -173,6 +260,88 @@ function MiniTeamArt() {
   );
 }
 
+function MiniHorseArt() {
+  return (
+    <div className="flex h-24 w-36 flex-col justify-center gap-2 rounded-xl bg-[#0D3B26] px-2.5 py-2">
+      <div className="relative h-4 border-b border-dashed border-emerald-200/30">
+        <div className="animate-hub-hat absolute left-6 top-0.5 h-2.5 w-6 rounded-full bg-blue-500" />
+      </div>
+      <div className="relative h-4 border-b border-dashed border-emerald-200/30">
+        <div className="absolute left-12 top-0.5 h-2.5 w-6 rounded-full bg-cyan-400" />
+      </div>
+      <div className="relative h-4">
+        <div className="absolute left-3 top-0.5 h-2.5 w-6 rounded-full bg-amber-400" />
+      </div>
+    </div>
+  );
+}
+
+function MiniBottleArt() {
+  return (
+    <div className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-slate-300 dark:border-slate-700">
+      <svg width="26" height="62" viewBox="0 0 68 164" fill="none" className="animate-hub-wheel" aria-hidden="true">
+        <rect x="27" y="4" width="14" height="10" rx="3" fill="#22D3EE" />
+        <path d="M27 14 L26 42 C26 49, 14 58, 14 72 L14 148 C14 155, 20 160, 27 160 L41 160 C48 160, 54 155, 54 148 L54 72 C54 58, 42 49, 42 42 L41 14 Z" fill="#0F766E" stroke="#5EEAD4" strokeWidth="3" />
+      </svg>
+    </div>
+  );
+}
+
+function MiniPairerArt() {
+  return (
+    <div className="flex h-24 items-center justify-center gap-2">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-blue-500/40 bg-blue-600/15 font-display text-sm font-extrabold text-blue-600 dark:text-cyan-300">
+        A
+      </div>
+      <span className="font-mono-tabular text-xs font-extrabold text-slate-400">↔</span>
+      <div className="animate-hub-hat flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/20 font-display text-sm font-extrabold text-cyan-700 dark:text-cyan-200">
+        ?
+      </div>
+    </div>
+  );
+}
+
+function MiniColorArt() {
+  const swatches = ['#2563EB', '#06B6D4', '#7C3AED', '#10B981', '#F59E0B'];
+  return (
+    <div className="flex h-24 items-center justify-center gap-1.5">
+      {swatches.map((hex, idx) => (
+        <div
+          key={hex}
+          className={`h-14 w-5 rounded-lg shadow-sm ${idx % 2 === 0 ? 'animate-hub-hat' : ''}`}
+          style={{backgroundColor: hex}}
+        />
+      ))}
+    </div>
+  );
+}
+
+function MiniFingersArt() {
+  const dots = [
+    {left: '18%', top: '26%', color: '#2563EB', lit: false},
+    {left: '74%', top: '22%', color: '#06B6D4', lit: true},
+    {left: '34%', top: '70%', color: '#7C3AED', lit: false},
+    {left: '76%', top: '72%', color: '#10B981', lit: false},
+  ];
+  return (
+    <div className="relative h-24 w-36 rounded-xl border border-slate-800 bg-[#060A14]">
+      {dots.map((d, idx) => (
+        <div
+          key={idx}
+          style={{left: d.left, top: d.top, backgroundColor: d.color}}
+          className={`absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[9px] font-extrabold text-white ${
+            d.lit
+              ? 'animate-hub-hat border-amber-300 ring-4 ring-cyan-400/50'
+              : 'border-white/70 opacity-75'
+          }`}
+        >
+          {idx + 1}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function renderToolPreview(id: RandomizerMode) {
   switch (id) {
     case 'wheel':
@@ -183,6 +352,20 @@ function renderToolPreview(id: RandomizerMode) {
       return <MiniCoinArt />;
     case 'dice':
       return <MiniDiceArt />;
+    case 'range':
+      return <MiniRangeArt />;
+    case 'lotto':
+      return <MiniLottoArt />;
+    case 'horse':
+      return <MiniHorseArt />;
+    case 'bottle':
+      return <MiniBottleArt />;
+    case 'pairer':
+      return <MiniPairerArt />;
+    case 'color':
+      return <MiniColorArt />;
+    case 'fingers':
+      return <MiniFingersArt />;
     case 'cards':
       return <MiniCardArt />;
     case 'teams':
@@ -198,27 +381,25 @@ export function ToolHub({onSelectTool, toolCounts}: ToolHubProps) {
           Choose your decision arena.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-          Stop overthinking and let chance decide. Pick any tool below to open its dedicated workspace with its own saved options and list uploader.
+          Stop overthinking and let chance decide. Pick any of the 13 decision tools below — Horse Race and Secret Pairer share one persistent participant list.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {TOOL_BOXES.map((tool) => {
-          const count =
-            tool.id === 'wheel' || tool.id === 'hat' || tool.id === 'cards' || tool.id === 'teams'
-              ? toolCounts[tool.id]
-              : null;
+          const listId = resolveListToolId(tool.id);
+          const count = listId ? toolCounts[listId] : null;
 
           return (
             <button
               key={tool.id}
               type="button"
               onClick={() => onSelectTool(tool.id)}
-              className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-blue-500/60 hover:shadow-xl hover:shadow-blue-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-cyan-400/60 dark:hover:shadow-cyan-500/10"
+              className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-blue-500/60 hover:shadow-xl hover:shadow-blue-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-cyan-400/60 dark:hover:shadow-cyan-500/10"
             >
               <div>
                 {/* Animated Tool Picture Stage */}
-                <div className="mb-5 flex h-32 w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F1F5F9] dark:border-slate-800 dark:bg-[#070B14]">
+                <div className="mb-4 flex h-28 w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-[#F1F5F9] dark:border-slate-800 dark:bg-[#070B14]">
                   {renderToolPreview(tool.id)}
                 </div>
 
@@ -231,15 +412,15 @@ export function ToolHub({onSelectTool, toolCounts}: ToolHubProps) {
                   )}
                 </div>
 
-                <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-50 dark:group-hover:text-cyan-300">
+                <h2 className="font-display mt-1.5 text-lg font-extrabold tracking-tight text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-50 dark:group-hover:text-cyan-300">
                   {tool.title}
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {tool.subtitle}
                 </p>
               </div>
 
-              <div className="mt-5 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-cyan-400">
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-cyan-400">
                 <span>Open Tool</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </div>

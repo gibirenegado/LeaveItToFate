@@ -117,6 +117,16 @@ export class SoundEngine {
     this.playTone(260, 0.05, 'square', 0.05, 0.06);
   }
 
+  playGallop(): void {
+    this.playTone(140, 0.045, 'triangle', 0.08, 0);
+    this.playTone(175, 0.045, 'triangle', 0.07, 0.065);
+  }
+
+  playChime(): void {
+    this.playTone(587.33, 0.14, 'sine', 0.11, 0);
+    this.playTone(880, 0.22, 'sine', 0.11, 0.09);
+  }
+
   playWin(): void {
     this.playTone(523.25, 0.14, 'triangle', 0.12, 0);
     this.playTone(659.25, 0.14, 'triangle', 0.12, 0.09);

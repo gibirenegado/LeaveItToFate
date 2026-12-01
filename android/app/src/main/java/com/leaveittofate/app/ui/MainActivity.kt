@@ -23,7 +23,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.List
@@ -39,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.leaveittofate.app.logic.RandomizerEngine
+import com.leaveittofate.app.model.ListToolId
 import com.leaveittofate.app.model.RandomizerMode
 import com.leaveittofate.app.model.ThemePreference
 import com.leaveittofate.app.model.ToolListConfig
@@ -58,14 +62,23 @@ import com.leaveittofate.app.model.toListToolId
 import com.leaveittofate.app.ui.components.ConfettiOverlay
 import com.leaveittofate.app.ui.components.FateLogoMark
 import com.leaveittofate.app.ui.components.HistoryBottomSheet
+import com.leaveittofate.app.ui.components.LocalToolFullscreen
 import com.leaveittofate.app.ui.components.OptionsBottomSheet
+import com.leaveittofate.app.ui.components.OptionsDialogWindow
 import com.leaveittofate.app.ui.components.ToolHubScreen
 import com.leaveittofate.app.ui.components.ToolLoadingView
 import com.leaveittofate.app.ui.components.WinnerDialog
 import com.leaveittofate.app.ui.screens.CardFlipScreen
 import com.leaveittofate.app.ui.screens.CoinFlipScreen
-import com.leaveittofate.app.ui.screens.DiceNumberScreen
+import com.leaveittofate.app.ui.screens.ColorPickerScreen
+import com.leaveittofate.app.ui.screens.DiceRollerScreen
+import com.leaveittofate.app.ui.screens.FingerChooserScreen
 import com.leaveittofate.app.ui.screens.HatDrawScreen
+import com.leaveittofate.app.ui.screens.HorseRaceScreen
+import com.leaveittofate.app.ui.screens.NumberRangeScreen
+import com.leaveittofate.app.ui.screens.PcsoLottoScreen
+import com.leaveittofate.app.ui.screens.SecretPairerScreen
+import com.leaveittofate.app.ui.screens.SpinBottleScreen
 import com.leaveittofate.app.ui.screens.SpinWheelScreen
 import com.leaveittofate.app.ui.screens.TeamShufflerScreen
 import com.leaveittofate.app.ui.theme.LeaveItToFateTheme
@@ -92,6 +105,7 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
 
     var showOptionsSheet by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
+    var isFullscreen by remember { mutableStateOf(false) }
 
     val isDark = persisted.theme == ThemePreference.DARK
     val activeListToolId = activeTool?.toListToolId()
@@ -100,8 +114,12 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
     }
 
     BackHandler(enabled = activeTool != null || loadingTool != null) {
-        showOptionsSheet = false
-        viewModel.backToHub()
+        if (isFullscreen) {
+            isFullscreen = false
+        } else {
+            showOptionsSheet = false
+            viewModel.backToHub()
+        }
     }
 
     LeaveItToFateTheme(darkTheme = isDark) {
@@ -109,7 +127,8 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
+                    if (!(isFullscreen && activeTool != null)) {
+                        TopAppBar(
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background
                         ),
@@ -205,14 +224,16 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
                                 Spacer(modifier = Modifier.width(4.dp))
                             }
                         }
-                    )
+                        )
+                    }
                 }
             ) { innerPadding ->
+                val isToolFullscreen = isFullscreen && activeTool != null
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = if (isToolFullscreen) 0.dp else 16.dp)
                 ) {
                     val currentLoading = loadingTool
                     val currentTool = activeTool
@@ -231,7 +252,10 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
                     } else if (currentTool == null) {
                         ToolHubScreen(
                             toolOptions = persisted.toolOptions,
-                            onSelectTool = { mode -> viewModel.openTool(mode) }
+                            onSelectTool = { mode ->
+                                isFullscreen = false
+                                viewModel.openTool(mode)
+                            }
                         )
                     } else {
                         val toolOptions = activeToolConfig?.options ?: emptyList()
@@ -240,43 +264,80 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
                         Card(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 16.dp),
-                            shape = RoundedCornerShape(24.dp),
+                                .padding(bottom = if (isToolFullscreen) 0.dp else 16.dp),
+                            shape = RoundedCornerShape(if (isToolFullscreen) 0.dp else 24.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            border = if (isToolFullscreen) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(18.dp)
+                                    .padding(if (isToolFullscreen) 12.dp else 18.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = currentTool.title,
-                                        style = MaterialTheme.typography.headlineMedium
-                                    )
-                                    if (activeListToolId != null) {
-                                        val statusLabel = if (currentTool == RandomizerMode.TEAMS) {
-                                            "${toolOptions.size} items"
-                                        } else {
-                                            "${toolOptions.size} items · Elim ${if (toolElimination) "On" else "Off"}"
+                                if (isToolFullscreen) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (activeToolConfig != null) {
+                                            IconButton(onClick = { showOptionsSheet = true }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.List,
+                                                    contentDescription = "Tool options"
+                                                )
+                                            }
                                         }
-                                        Text(
-                                            text = statusLabel,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.secondary
-                                        )
+                                        IconButton(onClick = { isFullscreen = false }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Exit fullscreen"
+                                            )
+                                        }
                                     }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = currentTool.title,
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (activeListToolId != null) {
+                                                val countWord = if (activeListToolId == ListToolId.SHARED) "shared" else "items"
+                                                val statusLabel = if (currentTool == RandomizerMode.TEAMS || currentTool == RandomizerMode.PAIRER) {
+                                                    "${toolOptions.size} $countWord"
+                                                } else {
+                                                    "${toolOptions.size} $countWord · Elim ${if (toolElimination) "On" else "Off"}"
+                                                }
+                                                Text(
+                                                    text = statusLabel,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                        }
+
+                                        IconButton(onClick = { isFullscreen = true }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Fullscreen,
+                                                contentDescription = "Enter fullscreen"
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Box(modifier = Modifier.weight(1f)) {
-                                    when (currentTool) {
+                                CompositionLocalProvider(LocalToolFullscreen provides isToolFullscreen) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        when (currentTool) {
                                         RandomizerMode.WHEEL -> {
                                             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                                                 SpinWheelScreen(
@@ -324,11 +385,102 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
                                         }
                                         RandomizerMode.DICE -> {
                                             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                                                DiceNumberScreen(
+                                                DiceRollerScreen(
                                                     onRollSound = { viewModel.soundManager.playFlip() },
                                                     onResult = { result, detail ->
                                                         viewModel.soundManager.playWin()
                                                         viewModel.recordResult(RandomizerMode.DICE, result, detail)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.RANGE -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                NumberRangeScreen(
+                                                    onRollSound = { viewModel.soundManager.playFlip() },
+                                                    onResult = { result, detail ->
+                                                        viewModel.soundManager.playWin()
+                                                        viewModel.recordResult(RandomizerMode.RANGE, result, detail)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.LOTTO -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                PcsoLottoScreen(
+                                                    onTickSound = { viewModel.soundManager.playTick() },
+                                                    onCompleteSound = { viewModel.soundManager.playWin() },
+                                                    onResult = { result, detail ->
+                                                        viewModel.recordResult(RandomizerMode.LOTTO, result, detail)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.HORSE -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                HorseRaceScreen(
+                                                    options = toolOptions,
+                                                    onQuickAdd = { viewModel.addOption(ListToolId.SHARED, it) },
+                                                    onGallopTick = { viewModel.soundManager.playGallopTick() },
+                                                    onWinnerSelected = { winner ->
+                                                        viewModel.handleWinnerPicked(
+                                                            mode = RandomizerMode.HORSE,
+                                                            winner = winner,
+                                                            showDialog = true,
+                                                            triggerConfetti = true
+                                                        )
+                                                    },
+                                                    onOpenOptions = { showOptionsSheet = true }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.BOTTLE -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                SpinBottleScreen(
+                                                    onTick = { viewModel.soundManager.playTick() },
+                                                    onChime = { viewModel.soundManager.playChime() },
+                                                    onSpinComplete = { result, detail ->
+                                                        viewModel.recordResult(RandomizerMode.BOTTLE, result, detail)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.PAIRER -> {
+                                            SecretPairerScreen(
+                                                options = toolOptions,
+                                                exclusions = persisted.exclusions,
+                                                onQuickAdd = { viewModel.addOption(ListToolId.SHARED, it) },
+                                                onUpdateExclusions = { viewModel.updateExclusions(it) },
+                                                onPairsGenerated = { count ->
+                                                    viewModel.recordResult(
+                                                        RandomizerMode.PAIRER,
+                                                        "Secret Pairs Drawn",
+                                                        "$count participants paired"
+                                                    )
+                                                },
+                                                onFlipSound = { viewModel.soundManager.playFlip() },
+                                                onOpenOptions = { showOptionsSheet = true }
+                                            )
+                                        }
+                                        RandomizerMode.COLOR -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                ColorPickerScreen(
+                                                    onRollSound = { viewModel.soundManager.playFlip() },
+                                                    onCopySound = { viewModel.soundManager.playTick() },
+                                                    onGenerated = { summary, detail ->
+                                                        viewModel.soundManager.playChime()
+                                                        viewModel.recordResult(RandomizerMode.COLOR, summary, detail)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        RandomizerMode.FINGERS -> {
+                                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                                FingerChooserScreen(
+                                                    onTick = { viewModel.soundManager.playTick() },
+                                                    onWinnerPicked = { winnerLabel, detail ->
+                                                        viewModel.soundManager.playWin()
+                                                        viewModel.recordResult(RandomizerMode.FINGERS, winnerLabel, detail)
                                                     }
                                                 )
                                             }
@@ -359,6 +511,7 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
                                                 onOpenOptions = { showOptionsSheet = true }
                                             )
                                         }
+                                        }
                                     }
                                 }
                             }
@@ -375,19 +528,35 @@ fun LeaveItToFateApp(viewModel: FateViewModel = viewModel()) {
             )
 
             if (showOptionsSheet && activeListToolId != null && activeToolConfig != null) {
-                OptionsBottomSheet(
-                    toolTitle = activeListToolId.label,
-                    options = activeToolConfig.options,
-                    eliminationMode = activeToolConfig.eliminationMode,
-                    showEliminationToggle = activeTool != RandomizerMode.TEAMS,
-                    onAddOption = { viewModel.addOption(activeListToolId, it) },
-                    onImportOptions = { raw, replace -> viewModel.importOptions(activeListToolId, raw, replace) },
-                    onRemoveOption = { viewModel.removeOptionAt(activeListToolId, it) },
-                    onClearOptions = { viewModel.clearOptions(activeListToolId) },
-                    onLoadPreset = { viewModel.loadPreset(activeListToolId, it) },
-                    onToggleElimination = { viewModel.toggleEliminationMode(activeListToolId, it) },
-                    onDismiss = { showOptionsSheet = false }
-                )
+                if (isFullscreen) {
+                    OptionsDialogWindow(
+                        toolTitle = activeListToolId.label,
+                        options = activeToolConfig.options,
+                        eliminationMode = activeToolConfig.eliminationMode,
+                        showEliminationToggle = activeTool != RandomizerMode.TEAMS && activeTool != RandomizerMode.PAIRER,
+                        onAddOption = { viewModel.addOption(activeListToolId, it) },
+                        onImportOptions = { raw, replace -> viewModel.importOptions(activeListToolId, raw, replace) },
+                        onRemoveOption = { viewModel.removeOptionAt(activeListToolId, it) },
+                        onClearOptions = { viewModel.clearOptions(activeListToolId) },
+                        onLoadPreset = { viewModel.loadPreset(activeListToolId, it) },
+                        onToggleElimination = { viewModel.toggleEliminationMode(activeListToolId, it) },
+                        onDismiss = { showOptionsSheet = false }
+                    )
+                } else {
+                    OptionsBottomSheet(
+                        toolTitle = activeListToolId.label,
+                        options = activeToolConfig.options,
+                        eliminationMode = activeToolConfig.eliminationMode,
+                        showEliminationToggle = activeTool != RandomizerMode.TEAMS && activeTool != RandomizerMode.PAIRER,
+                        onAddOption = { viewModel.addOption(activeListToolId, it) },
+                        onImportOptions = { raw, replace -> viewModel.importOptions(activeListToolId, raw, replace) },
+                        onRemoveOption = { viewModel.removeOptionAt(activeListToolId, it) },
+                        onClearOptions = { viewModel.clearOptions(activeListToolId) },
+                        onLoadPreset = { viewModel.loadPreset(activeListToolId, it) },
+                        onToggleElimination = { viewModel.toggleEliminationMode(activeListToolId, it) },
+                        onDismiss = { showOptionsSheet = false }
+                    )
+                }
             }
 
             if (showHistorySheet) {
